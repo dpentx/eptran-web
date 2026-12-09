@@ -4,17 +4,28 @@ eptran çıktılarını okunabilir bir Astro sitesine dönüştürür. Veri akı
 tamamen `ononoki-dp` botu üzerinden yürür — bu site hiçbir zaman doğrudan
 eptran reposuna yazmaz, sadece botla HTTP üzerinden konuşur.
 
+Üç repo birlikte çalışır: **eptran** (çeviri pipeline'ı, Actions), **eptran-library**
+(biten çevirilerin halka açık deposu) ve bu site.
+
 ```
-eptran repo (output/ değişir)
-        │  GitHub Actions
-        ▼
-   ononoki-dp bot ── POST /api/ingest ──► bu site (Turso DB'ye yazar)
-        ▲
-        │  GET /api/suggestions?status=pending
-        │  (Bearer INGEST_SECRET)
-        │
-   bekleyen typo/bağlam önerilerini alır, eptran reposuna PR açar
+eptran  book/<slug> PR'ı merge olunca
+   │  web-ingest-on-merge.yml
+   ▼
+ononoki-dp bot ── POST /api/ingest ───────► bu site (Turso DB'ye yazar)
+                  (bölümler gövdede)            ▲   │
+                                                │   │ GET /api/suggestions?status=pending
+eptran-library ◄── metni okur ── POST /api/ingest-library   │ PATCH /api/suggestions
+   ▲   (bölümler library'den)                             ▼
+   │  düzeltme PR'ı                         apply-suggestions.yml (eptran, 6 saatte bir)
+   └─────────────────────────────────────────────┘
 ```
+
+- İlk yayın: merge'de bot `/api/ingest` ile gönderir (kapak orijinal epub'tan
+  çıktığı için).
+- Sonraki düzeltmeler: library'de bir düzeltme PR'ı birleşince bot
+  `/api/ingest-library` ile yalnızca bölümü yeniden okutur; başlık ve kapak
+  değişmez.
+- Her iki uç da `Authorization: Bearer $INGEST_SECRET` ister.
 
 ## Kurulum
 
@@ -25,7 +36,7 @@ eptran repo (output/ değişir)
 
 ## `/api/ingest` sözleşmesi
 
-`ononoki-dp` botu, eptran'ın `output/<kitap-adi>/` klasörü her değiştiğinde
+`ononoki-dp` botu, bir `book/<slug>` PR'ı eptran'da merge olunca
 `multipart/form-data` ile buraya POST atar:
 
 | alan | açıklama |
