@@ -140,6 +140,23 @@ PR birleşince bot `POST /api/ingest-library` ile bölümü yeniden okutur, düz
 sitede görünür. Bot metni otomatik uygulayamadığı öneriyi (metin bulunamadı ya
 da birden fazla yerde geçiyor) `rejected` yapar.
 
+**Kötüye kullanıma karşı** (anonim form, şema değişikliği gerektirmez):
+
+- görünmez tuzak alan (`website`) doluysa kayıt açılmaz;
+- IP başına 10 dakikada 10 gönderim (sunucusuz örnek başına, en iyi çaba);
+- veritabanına bakan, her örnekte aynı olan sınırlar: son 10 dakikada bütün siteden en
+  fazla 60 yeni öneri, bir bölümde aynı anda en fazla 25 bekleyen öneri (aşılırsa 429);
+- seçilen metinde olmayan bağlantı ya da HTML içeren öneri reddedilir (400);
+- aynı bölüm + aynı metin + aynı öneri zaten bekliyorsa ikinci kayıt açılmaz.
+
+Mantık `src/lib/suggestionsCore.ts`'de (`contentProblem`, `floodProblem`; testli).
+
+**Son düzeltmeler:** ana sayfa, kütüphaneye giren (`merged`) son 5 okur önerisini
+gösterir (`listRecentFixes`). Topluluk katkısı görünür olsun diye.
+
+**EPUB indir:** kitap sayfası, cilt library'de yayımlıysa Release'teki epub'a bağlantı ve
+(sitede açıklama yoksa) `ozet.json`'daki kısa özeti gösterir.
+
 Şu an gönderimler anonim (`submitterId: null`). Google/GitHub login
 eklendiğinde bu alan doldurulacak ve PR'lar ononoki-dp adına ama
 kullanıcı referansıyla açılabilecek.
