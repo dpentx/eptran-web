@@ -4,6 +4,8 @@ import { eq, and } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import {
   SUGGESTION_STATUSES,
+  contentProblem,
+  floodProblem,
   listSuggestionsForBot,
   resolveChapter,
   updateSuggestionStatus,
@@ -88,10 +90,15 @@ export const POST: APIRoute = async ({ request }) => {
   if (selectedText.trim() === suggestedText.trim()) {
     return json({ error: "öneri orijinal metinle aynı" }, 400);
   }
+  const bad = contentProblem(selectedText, suggestedText);
+  if (bad) return json({ error: bad }, 400);
 
   const chapter = await resolveChapter(db, schema, body);
   if (!chapter) return json({ error: "bölüm bulunamadı" }, 404);
   const chapterId = chapter.id;
+
+  const flood = await floodProblem(db, schema, chapterId);
+  if (flood) return json({ error: flood }, 429);
 
   // Aynı bölüm + aynı metin + aynı öneri zaten bekliyorsa ikinci kayıt açma.
   const duplicate = await db.query.editSuggestions.findFirst({
