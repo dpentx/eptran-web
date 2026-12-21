@@ -77,3 +77,15 @@ test("geçersiz geçişler ve girdiler reddedilir; son durumlar değişmez", asy
   assert.equal((await bad({ id: "y", status: "rejected" })).ok, true);
   assert.equal((await bad({ id: "y", status: "pending" })).ok, false);           // rejected son durum
 });
+
+test("resolveChapter: chapterId ya da sourceKey + chapterIndex (KOReader) ile bölüm bulunur", async () => {
+  const { db, second } = await seed();
+  const { resolveChapter } = await import("../src/lib/suggestionsCore");
+  assert.equal((await resolveChapter(db, schema, { chapterId: second.id }))?.id, second.id);
+  assert.equal((await resolveChapter(db, schema, { sourceKey: "demo-kitap", chapterIndex: 1 }))?.id, second.id);
+  assert.equal(await resolveChapter(db, schema, { sourceKey: "demo-kitap", chapterIndex: 5 }), null);
+  assert.equal(await resolveChapter(db, schema, { sourceKey: "yok", chapterIndex: 0 }), null);
+  assert.equal(await resolveChapter(db, schema, { sourceKey: "demo-kitap", chapterIndex: 1.5 }), null);
+  assert.equal(await resolveChapter(db, schema, { sourceKey: "demo-kitap", chapterIndex: "1" }), null);
+  assert.equal(await resolveChapter(db, schema, {}), null);
+});

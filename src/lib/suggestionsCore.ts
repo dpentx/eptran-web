@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import type * as Schema from "../../db/schema";
 
@@ -110,4 +110,36 @@ export async function updateSuggestionStatus(
     .set({ status: next, ...(prUrl ? { prUrl } : {}) })
     .where(eq(schema.editSuggestions.id, current.id));
   return { ok: true, status: next };
+}
+
+/**
+ * Okuyucu gönderimindeki bölümü bulur. Site `chapterId` (veritabanı kimliği) gönderir;
+ * veritabanını görmeyen istemciler (KOReader eklentisi) ise kitabı ve sırasını bilir:
+ * `sourceKey` (eptran kitap slug'ı, ör. "knh-11") + `chapterIndex` (0 tabanlı; library'deki
+ * NNN.txt = chapterIndex + 1, epub içindekiler listesinin sırası). İkisi de yoksa ya da
+ * bölüm bulunamazsa null.
+ */
+export async function resolveChapter(
+  db: LibSQLDatabase<typeof Schema>,
+  schema: typeof Schema,
+  input: { chapterId?: unknown; sourceKey?: unknown; chapterIndex?: unknown }
+) {
+  if (typeof input.chapterId === "string" && input.chapterId) {
+    return (await db.query.chapters.findFirst({ where: eq(schema.chapters.id, input.chapterId) })) ?? null;
+  }
+  const { sourceKey, chapterIndex } = input;
+  if (
+    typeof sourceKey !== "string" || !sourceKey || sourceKey.length > 100 ||
+    typeof chapterIndex !== "number" || !Number.isInteger(chapterIndex) ||
+    chapterIndex < 0 || chapterIndex > 10000
+  ) {
+    return null;
+  }
+  const novel = await db.query.novels.findFirst({ where: eq(schema.novels.sourceKey, sourceKey) });
+  if (!novel) return null;
+  return (
+    (await db.query.chapters.findFirst({
+      where: and(eq(schema.chapters.novelId, novel.id), eq(schema.chapters.index, chapterIndex)),
+    })) ?? null
+  );
 }
