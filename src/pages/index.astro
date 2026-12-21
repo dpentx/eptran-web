@@ -1,4 +1,5 @@
 ---
+import { siteBase } from "@/lib/opds";
 import Layout from "@/components/Layout.astro";
 import { db, schema } from "@/lib/db";
 import { desc } from "drizzle-orm";
@@ -18,13 +19,14 @@ const volLabel = (key: string) => {
   const m = key.match(/(\d+)$/);
   return m ? `Cilt ${Number(m[1])}` : key;
 };
+const opdsUrl = `${siteBase(Astro.request, import.meta.env.SITE_URL)}/opds`;
 ---
 <Layout title="novels">
   <header class="hero">
     <h1>novels<span class="cursor">_</span></h1>
     <p class="sub">eptran ile çevrilen kitaplar // ononoki-dp tarafından senkronize edilir</p>
     <p class="sub opds">
-      e-okuyucu için OPDS kataloğu: <a href="/opds"><code>{Astro.url.origin}/opds</code></a>
+      e-okuyucu için OPDS kataloğu: <a href="/opds"><code>{opdsUrl}</code></a>
       <span class="hint">(KOReader → Ara → OPDS kataloğu → ekle)</span>
     </p>
   </header>

@@ -191,8 +191,14 @@ export function opdsResponse(xml: string, kind: "navigation" | "acquisition"): R
   });
 }
 
-/** İsteğin kökü (Vercel'de x-forwarded-* başlıklarından). */
-export function siteBase(url: URL, override?: string): string {
+/** İsteğin kökü. Vercel'de Astro'nun `url`'i localhost gösterir; gerçek alan adı
+ *  x-forwarded-host / host başlığındadır. SITE_URL verilirse o kazanır. */
+export function siteBase(request: Request, override?: string): string {
   if (override && /^https?:\/\//.test(override)) return override.replace(/\/+$/, "");
-  return `${url.protocol}//${url.host}`;
+  const h = request.headers;
+  const host = (h.get("x-forwarded-host") || h.get("host") || "").split(",")[0].trim();
+  const proto = (h.get("x-forwarded-proto") || "").split(",")[0].trim() || "https";
+  if (host && /^[a-z0-9.:-]+$/i.test(host)) return `${proto === "http" ? "http" : "https"}://${host}`;
+  const u = new URL(request.url);
+  return `${u.protocol}//${u.host}`;
 }

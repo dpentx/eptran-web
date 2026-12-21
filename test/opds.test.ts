@@ -69,3 +69,11 @@ test("yardımcılar", () => {
   assert.equal(volumeLabel("tek"), "tek");
   assert.equal(xmlEscape("a\u0001b'"), "ab&apos;");
 });
+
+test("siteBase: Vercel'de yönlendirilmiş alan adı, SITE_URL önceliği", async () => {
+  const { siteBase } = await import("../src/lib/opds");
+  const req = new Request("https://localhost/opds", { headers: { "x-forwarded-host": "site.example", "x-forwarded-proto": "https" } });
+  assert.equal(siteBase(req), "https://site.example");
+  assert.equal(siteBase(req, "https://sabit.example/"), "https://sabit.example");
+  assert.equal(siteBase(new Request("https://a.example/x")), "https://a.example");
+});
