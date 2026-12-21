@@ -2,6 +2,9 @@
   "name": "novel-site",
   "type": "module",
   "version": "0.1.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -11,21 +14,21 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "astro": "^5.1.0",
-    "@astrojs/vercel": "^8.0.0",
-    "@astrojs/react": "^4.1.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "@astrojs/react": "^7.1.10",
+    "@astrojs/vercel": "^12.0.2",
     "@libsql/client": "^0.14.0",
+    "astro": "^7.5.2",
     "drizzle-orm": "^0.38.0",
+    "fast-xml-parser": "^5.12.1",
     "jszip": "^3.10.1",
-    "fast-xml-parser": "^4.5.0",
-    "nanoid": "^5.0.9"
+    "nanoid": "^5.0.9",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "drizzle-kit": "^0.30.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "drizzle-kit": "^0.30.0",
     "tsx": "^4.23.15",
     "typescript": "^5.7.2"
   }
