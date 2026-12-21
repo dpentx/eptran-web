@@ -22,7 +22,10 @@ const volLabel = (key: string) => {
   return m ? `Cilt ${Number(m[1])}` : key;
 };
 ---
-<Layout title="novels">
+<Layout
+  title="eptran — Türkçe hafif roman kütüphanesi"
+  image={novels.find((n) => n.coverUrl) ? `/cover/${novels.find((n) => n.coverUrl)!.slug}` : null}
+>
   <header class="hero">
     <h1>novels<span class="cursor">_</span></h1>
     <p class="sub">eptran ile çevrilen kitaplar // ononoki-dp tarafından senkronize edilir</p>

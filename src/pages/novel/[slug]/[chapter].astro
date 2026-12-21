@@ -25,7 +25,12 @@ const allChapters = await db.query.chapters.findMany({
 const prev = allChapters.find((c) => c.index === chapter.index - 1) ?? null;
 const next = allChapters.find((c) => c.index === chapter.index + 1) ?? null;
 ---
-<Layout title={`${chapter.title} — ${novel.title}`}>
+<Layout
+  title={`${chapter.title} — ${novel.title}`}
+  description={`${novel.title} · ${chapter.title}. eptran Türkçe çevirisi; okurken hatalı yeri seçip düzeltme önerebilirsin.`}
+  image={novel.coverUrl ? `/cover/${novel.slug}` : null}
+  type="article"
+>
   <Reader
     client:load
     novelSlug={novel.slug}

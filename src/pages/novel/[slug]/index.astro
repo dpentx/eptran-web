@@ -32,7 +32,12 @@ const epubUrl = volume
   : null;
 const summary = novel.description || volume?.ozet || null;
 ---
-<Layout title={novel.title}>
+<Layout
+  title={novel.title}
+  description={summary ?? `${novel.title} — eptran ile Türkçeye çevrildi; okurken hatalı yerleri düzeltme önerebilirsin.`}
+  image={novel.coverUrl ? `/cover/${novel.slug}` : null}
+  type="book"
+>
   <a href="/" class="back">‹ novels</a>
   <header class="novel-header">
     {novel.coverUrl && (
