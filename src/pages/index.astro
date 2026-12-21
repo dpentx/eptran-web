@@ -4,6 +4,7 @@ import { db, schema } from "@/lib/db";
 import { desc } from "drizzle-orm";
 import { DEFAULT_LIBRARY_REPO } from "@/lib/library";
 import { groupNovels, loadCatalog } from "@/lib/groups";
+import { listRecentFixes } from "@/lib/suggestionsCore";
 
 const novels = await db.query.novels.findMany({
   orderBy: desc(schema.novels.updatedAt),
@@ -12,6 +13,8 @@ const novels = await db.query.novels.findMany({
 const catalog = await loadCatalog(import.meta.env.LIBRARY_REPO || DEFAULT_LIBRARY_REPO);
 const items = groupNovels(novels, catalog);
 const onlyOneSeries = items.length === 1 && items[0].kind === "series";
+// Okurların kütüphaneye giren son düzeltmeleri (topluluk katkısı görünür olsun).
+const fixes = await listRecentFixes(db, schema, 5).catch(() => []);
 
 const statusText = (s: string) => (s === "completed" ? "tamamlandı" : "devam ediyor");
 const volLabel = (key: string) => {
@@ -80,6 +83,23 @@ const volLabel = (key: string) => {
 
   {novels.length === 0 && <p class="empty">// henüz hiç novel senkronize edilmedi</p>}
 
+  {fixes.length > 0 && (
+    <section class="fixes">
+      <h2>// okurların son düzeltmeleri</h2>
+      <ul>
+        {fixes.map((f) => (
+          <li>
+            <span class="before">“{f.before}”</span>
+            <span class="arrow">→</span>
+            <span class="after">“{f.after}”</span>
+            <a class="where" href={`/novel/${f.novelSlug}/${f.chapterSlug}`}>{f.novelTitle} · {f.chapterTitle}</a>
+          </li>
+        ))}
+      </ul>
+      <p class="note">Sen de okurken gördüğün hatayı seçip düzeltme önerebilirsin; onaylananlar burada görünür.</p>
+    </section>
+  )}
+
   <section class="guide" id="koreader">
     <h2>// KOReader eklentisi</h2>
     <p>
@@ -123,6 +143,15 @@ const volLabel = (key: string) => {
   @keyframes blink { 50% { opacity: 0; } }
   .sub { color: var(--text-dim); font-family: var(--font-mono); font-size: 0.85rem; }
 
+  .fixes { margin: 3rem 0 0; }
+  .fixes h2 { font-family: var(--font-mono); font-size: 1rem; margin: 0 0 0.6rem; }
+  .fixes ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+  .fixes li { font-size: 0.9rem; line-height: 1.5; border-left: 2px solid var(--border); padding-left: 0.7rem; }
+  .fixes .before { color: var(--text-dim); text-decoration: line-through; }
+  .fixes .arrow { margin: 0 0.35rem; color: var(--text-dim); }
+  .fixes .after { color: var(--accent); }
+  .fixes .where { display: block; font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim); }
+  .fixes .note { color: var(--text-dim); font-size: 0.82rem; }
   .guide { margin: 3rem 0 2rem; padding: 1.2rem 1.3rem; border: 1px solid var(--border); border-radius: 6px; line-height: 1.6; }
   .guide h2 { font-family: var(--font-mono); font-size: 1rem; margin: 0 0 0.6rem; }
   .guide h3 { font-family: var(--font-mono); font-size: 0.9rem; margin: 1.2rem 0 0.4rem; }

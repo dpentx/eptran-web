@@ -3,6 +3,8 @@ import Layout from "@/components/Layout.astro";
 import ChapterListClient from "@/components/ChapterListClient";
 import { db, schema } from "@/lib/db";
 import { eq, asc } from "drizzle-orm";
+import { DEFAULT_LIBRARY_REPO } from "@/lib/library";
+import { loadCatalog } from "@/lib/groups";
 
 export const prerender = false;
 
@@ -18,6 +20,17 @@ const chapters = await db.query.chapters.findMany({
   orderBy: asc(schema.chapters.index),
   columns: { id: true, slug: true, title: true, index: true, viewCount: true },
 });
+
+// Library'de yayımlı cilt ise epub'ı (Release) ve kısa özeti göster.
+const repo = import.meta.env.LIBRARY_REPO || DEFAULT_LIBRARY_REPO;
+const catalog = await loadCatalog(repo).catch(() => null);
+const volume = catalog?.seriler?.flatMap((s) => s.ciltler ?? []).find((v) => v.slug === novel.sourceKey);
+const epubUrl = volume
+  ? (volume.epub && /^https:\/\//.test(volume.epub)
+      ? volume.epub
+      : `https://github.com/${repo}/releases/download/${novel.sourceKey}/${novel.sourceKey}_tr.epub`)
+  : null;
+const summary = novel.description || volume?.ozet || null;
 ---
 <Layout title={novel.title}>
   <a href="/" class="back">‹ novels</a>
@@ -28,7 +41,15 @@ const chapters = await db.query.chapters.findMany({
     <div class="info">
       <h1>{novel.title}</h1>
       {novel.author && <p class="author">{novel.author}</p>}
-      {novel.description && <p class="desc">{novel.description}</p>}
+      {summary && <p class="desc">{summary}</p>}
+      {epubUrl && (
+        <p class="dl">
+          <a class="btn" href={epubUrl}>EPUB indir</a>
+          <span class="hint">
+            KOReader'da düzeltme önermek için <a href="/#koreader">eklentiden</a> indir.
+          </span>
+        </p>
+      )}
     </div>
   </header>
 
@@ -47,4 +68,8 @@ const chapters = await db.query.chapters.findMany({
   .novel-header h1 { margin: 0 0 0.3rem; }
   .author { color: var(--text-dim); font-size: 0.9rem; margin: 0 0 0.8rem; }
   .desc { color: var(--text-dim); max-width: 60ch; }
+  .dl { margin: 0.9rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+  .btn { font-family: var(--font-mono); font-size: 0.85rem; padding: 0.35rem 0.8rem; border: 1px solid var(--accent);
+         border-radius: 4px; text-decoration: none; }
+  .hint { color: var(--text-dim); font-size: 0.78rem; }
 </style>

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, count, desc, eq, gte } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import type * as Schema from "../../db/schema";
 
@@ -142,4 +142,98 @@ export async function resolveChapter(
       where: and(eq(schema.chapters.novelId, novel.id), eq(schema.chapters.index, chapterIndex)),
     })) ?? null
   );
+}
+
+// ---------------------------------------------------------------------------
+// Taşkın koruması (anonim form). Bellekteki IP sınırı sunucusuz ortamda her örnekte ayrı
+// sayıldığı için tek başına yetmez; bu kontroller veritabanına bakar, her örnekte aynıdır.
+// Şema değişikliği gerektirmez (createdAt / status / chapterId zaten var).
+// ---------------------------------------------------------------------------
+export const FLOOD_WINDOW_MS = 10 * 60 * 1000;
+export const FLOOD_MAX_GLOBAL = 60; // 10 dakikada bütün siteden en fazla bu kadar yeni öneri
+export const FLOOD_MAX_PER_CHAPTER = 25; // bir bölümde aynı anda bekleyebilecek en fazla öneri
+
+const LINK = /(https?:\/\/|www\.|<\s*a\b|<\s*script\b)/i;
+
+/** Öneri metni kabul edilebilir mi? (Seçilen metinde olmayan bağlantı/HTML reddedilir.) */
+export function contentProblem(selectedText: string, suggestedText: string): string | null {
+  if (LINK.test(suggestedText) && !LINK.test(selectedText)) {
+    return "bağlantı ya da HTML içeren öneri kabul edilmiyor";
+  }
+  return null;
+}
+
+/** Taşkın varsa kullanıcıya gösterilecek mesaj, yoksa null. */
+export async function floodProblem(
+  db: LibSQLDatabase<typeof Schema>,
+  schema: typeof Schema,
+  chapterId: string,
+  now: Date = new Date(),
+): Promise<string | null> {
+  const since = new Date(now.getTime() - FLOOD_WINDOW_MS);
+  const [recent] = await db
+    .select({ n: count() })
+    .from(schema.editSuggestions)
+    .where(gte(schema.editSuggestions.createdAt, since));
+  if ((recent?.n ?? 0) >= FLOOD_MAX_GLOBAL) {
+    return "şu an çok fazla öneri geliyor, birkaç dakika sonra tekrar dene";
+  }
+  const [pending] = await db
+    .select({ n: count() })
+    .from(schema.editSuggestions)
+    .where(and(eq(schema.editSuggestions.chapterId, chapterId), eq(schema.editSuggestions.status, "pending")));
+  if ((pending?.n ?? 0) >= FLOOD_MAX_PER_CHAPTER) {
+    return "bu bölüm için çok sayıda öneri incelemeyi bekliyor, sonra tekrar dene";
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Son düzeltmeler: kütüphaneye giren (merged) okur önerileri, ana sayfada topluluk katkısı.
+// ---------------------------------------------------------------------------
+export interface RecentFix {
+  before: string;
+  after: string;
+  chapterTitle: string;
+  chapterSlug: string;
+  novelSlug: string;
+  novelTitle: string;
+  createdAt: string;
+}
+
+function clip(text: string, max: number): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + "…" : t;
+}
+
+export async function listRecentFixes(
+  db: LibSQLDatabase<typeof Schema>,
+  schema: typeof Schema,
+  limit = 5,
+): Promise<RecentFix[]> {
+  const rows = await db
+    .select({
+      before: schema.editSuggestions.selectedText,
+      after: schema.editSuggestions.suggestedText,
+      createdAt: schema.editSuggestions.createdAt,
+      chapterTitle: schema.chapters.title,
+      chapterSlug: schema.chapters.slug,
+      novelSlug: schema.novels.slug,
+      novelTitle: schema.novels.title,
+    })
+    .from(schema.editSuggestions)
+    .innerJoin(schema.chapters, eq(schema.chapters.id, schema.editSuggestions.chapterId))
+    .innerJoin(schema.novels, eq(schema.novels.id, schema.chapters.novelId))
+    .where(eq(schema.editSuggestions.status, "merged"))
+    .orderBy(desc(schema.editSuggestions.createdAt))
+    .limit(Math.max(1, Math.min(limit, 20)));
+  return rows.map((r) => ({
+    before: clip(r.before, 90),
+    after: clip(r.after, 90),
+    chapterTitle: r.chapterTitle,
+    chapterSlug: r.chapterSlug,
+    novelSlug: r.novelSlug,
+    novelTitle: r.novelTitle,
+    createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
+  }));
 }
