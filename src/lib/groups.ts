@@ -16,8 +16,21 @@ export interface NovelLike {
   coverUrl: string | null;
 }
 
+export interface CatalogVolume {
+  slug?: string;
+  baslik?: string | null;
+  yazar?: string | null;
+  bolum_sayisi?: number;
+  epub?: string | null;
+  /** library köküne göre kapak yolu */
+  kapak?: string | null;
+  /** cildin kısa özeti (ozet.json) */
+  ozet?: string | null;
+}
+
 export interface Catalog {
-  seriler?: { klasor?: string; seri?: string; ad?: string; ciltler?: { slug?: string; baslik?: string }[] }[];
+  repo?: string;
+  seriler?: { klasor?: string; seri?: string; ad?: string; ciltler?: CatalogVolume[] }[];
 }
 
 export interface SeriesGroup<N extends NovelLike> {
