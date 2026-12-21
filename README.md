@@ -87,6 +87,29 @@ Header: `Authorization: Bearer $INGEST_SECRET` (`/api/ingest` ile aynı).
   yeniden ingest işi görür.
 - Ortam: `LIBRARY_REPO` (opsiyonel, varsayılan `dpentx/eptran-library`).
 
+## OPDS kataloğu (e-okuyucular)
+
+KOReader, Moon+ Reader, Thorium gibi okuyuculara **`<site>/opds`** adresi OPDS kataloğu
+olarak eklenebilir (KOReader: dosya yöneticisi → Ara menüsü → OPDS kataloğu → +).
+
+| adres | içerik |
+|---|---|
+| `/opds` | gezinme: her seri bir alt katalog (kapak en son ciltten) + "Tüm ciltler" |
+| `/opds/seri/<klasor>` | serinin ciltleri, doğal sırada (knh-2, knh-11'den önce) |
+| `/opds/tum` | bütün ciltler |
+
+Veri eptran-library'nin `catalog.json`'undan gelir (ana sayfadaki akordiyonla aynı kaynak,
+5 dk önbellek); veritabanına dokunulmaz. Cildin kısa özeti (`ozet.json`) varsa kitap
+bilgisinde görünür. Epub bağlantısı doğrudan GitHub Release'e gider (Vercel fonksiyon
+yanıtı ~4.5 MB ile sınırlı, ciltler daha büyük). Mantık `src/lib/opds.ts`'dedir (testli).
+İstenirse `SITE_URL` ortam değişkeni bağlantılardaki kök adresi sabitler.
+
+## `GET /api/novels`
+
+Herkese açık, salt okunur özet: `{ novels: [{ sourceKey, slug, title, status, chapters,
+updatedAt }] }`. eptran'ın haftalık sağlık kontrolü (`scripts/health_check.py`) site ile
+library'yi bununla karşılaştırır.
+
 ## Okuma ilerlemesi
 
 Sunucuda **tutulmaz**. Her cihaz kendi `localStorage`'ında
