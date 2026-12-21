@@ -39,6 +39,9 @@ export const POST: APIRoute = async ({ request }) => {
   const author = form.get("author")?.toString() ?? null;
   const description = form.get("description")?.toString() ?? null;
   const format = form.get("format")?.toString();
+  // opsiyonel: "ongoing" | "completed" (verilmezse completed; bkz. ingestCore NovelInput.status)
+  const statusRaw = form.get("status")?.toString();
+  const status = statusRaw === "ongoing" || statusRaw === "completed" ? statusRaw : undefined;
 
   if (!sourceKey || !title || (format !== "epub" && format !== "txt")) {
     return new Response(JSON.stringify({ error: "eksik veya hatalı alan" }), { status: 400 });
@@ -75,10 +78,10 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   // novel'ı bul/oluştur + bölümleri yaz: /api/ingest-library ile ortak mantık.
-  const { novelId, chaptersCreated, chaptersUpdated } = await upsertNovelAndChapters(
+  const { novelId, chaptersCreated, chaptersUpdated, chaptersRemoved } = await upsertNovelAndChapters(
     db,
     schema,
-    { sourceKey, title, author, description, coverDataUri },
+    { sourceKey, title, author, description, coverDataUri, status },
     format,
     parsedChapters
   );
@@ -88,6 +91,7 @@ export const POST: APIRoute = async ({ request }) => {
       novelId,
       chaptersCreated,
       chaptersUpdated,
+      chaptersRemoved,
       coverSaved: coverDataUri !== null,
     }),
     { status: 200 }
