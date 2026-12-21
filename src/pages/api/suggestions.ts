@@ -5,6 +5,7 @@ import { db, schema } from "@/lib/db";
 import {
   SUGGESTION_STATUSES,
   listSuggestionsForBot,
+  resolveChapter,
   updateSuggestionStatus,
   type SuggestionStatus,
 } from "@/lib/suggestionsCore";
@@ -69,10 +70,14 @@ export const POST: APIRoute = async ({ request }) => {
   const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
   if (rateLimited(ip)) return json({ error: "çok fazla istek, biraz sonra tekrar dene" }, 429);
 
-  const { chapterId, selectedText, contextBefore, contextAfter, suggestedText, note } = body;
+  // Bölüm ya chapterId ile (site) ya da sourceKey + chapterIndex ile (KOReader eklentisi) gelir.
+  const { selectedText, contextBefore, contextAfter, suggestedText, note } = body;
+  const hasChapterRef =
+    (typeof body.chapterId === "string" && body.chapterId) ||
+    (typeof body.sourceKey === "string" && body.sourceKey && typeof body.chapterIndex === "number");
 
   if (
-    typeof chapterId !== "string" || !chapterId ||
+    !hasChapterRef ||
     typeof selectedText !== "string" || !selectedText.trim() ||
     typeof suggestedText !== "string" || !suggestedText.trim()
   ) {
@@ -84,8 +89,9 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ error: "öneri orijinal metinle aynı" }, 400);
   }
 
-  const chapter = await db.query.chapters.findFirst({ where: eq(schema.chapters.id, chapterId) });
+  const chapter = await resolveChapter(db, schema, body);
   if (!chapter) return json({ error: "bölüm bulunamadı" }, 404);
+  const chapterId = chapter.id;
 
   // Aynı bölüm + aynı metin + aynı öneri zaten bekliyorsa ikinci kayıt açma.
   const duplicate = await db.query.editSuggestions.findFirst({
