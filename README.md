@@ -55,7 +55,9 @@ Epub varsa her zaman epub tercih edilir (OPF spine sırasına göre otomatik
 bölünür); yalnızca epub yoksa `txt` fallback'i kullanılır. (Bot şu an `txt`
 gönderiyor; bölüm sırası library'deki `NNN.txt` sırasıyla birebir aynıdır.)
 
-Testler: `npm test` (yerel libSQL dosyası + sahte library, ağ gerekmez).
+Testler: `npm test` (yerel libSQL dosyası + sahte library, ağ gerekmez). `CI` iş akışı
+(`.github/workflows/ci.yml`) her PR'da ve main'e girişte testleri ve `npm run build`'i çalıştırır.
+Bot uçlarındaki sır denetimi tek yerde, sabit sürede yapılır (`src/lib/auth.ts`).
 
 ## `/api/ingest-library` sözleşmesi
 

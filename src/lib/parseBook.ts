@@ -74,14 +74,25 @@ function extractTitleAndBody(rawHtml: string, fallbackIndex: number) {
 /**
  * eptran çıktısı zaten kendi kontrolümüzdeki bir pipeline'dan geliyor
  * (kullanıcı harici epub yüklemiyor) ama yine de script/style/on* gibi
- * tehlikeli parçaları temizliyoruz.
+ * tehlikeli parçaları temizliyoruz. Okuyucu bu HTML'i doğrudan sayfaya
+ * basıyor (Reader: dangerouslySetInnerHTML); bu yüzden tırnaksız on*
+ * öznitelikleri, javascript:/vbscript:/data:text bağlantıları ve sayfaya
+ * başka içerik gömen etiketler (iframe, object, embed, form, base, meta,
+ * link) de ayıklanır.
  */
-function sanitizeHtml(html: string): string {
+export function sanitizeHtml(html: string): string {
   return html
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/\son\w+="[^"]*"/gi, "")
-    .replace(/\son\w+='[^']*'/gi, "");
+    .replace(/<script[\s\S]*?<\/script\s*>/gi, "")
+    .replace(/<style[\s\S]*?<\/style\s*>/gi, "")
+    .replace(/<(iframe|object|embed|form|template)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<\/?(script|style|iframe|object|embed|form|template|base|meta|link)\b[^>]*>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*"[^"]*"/gi, "")
+    .replace(/\son[a-z]+\s*=\s*'[^']*'/gi, "")
+    .replace(/\son[a-z]+\s*=\s*[^\s>"']+/gi, "")
+    .replace(
+      /\s(href|src|xlink:href|action|formaction)\s*=\s*(["']?)\s*(?:javascript|vbscript|data:text)[^"'\s>]*\2/gi,
+      ""
+    );
 }
 
 /**
