@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { nanoid } from "nanoid";
 import { eq, and } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { botAuthorized } from "@/lib/auth";
 import {
   SUGGESTION_STATUSES,
   contentProblem,
@@ -127,12 +128,6 @@ export const POST: APIRoute = async ({ request }) => {
 
   return json({ ok: true, id }, 201);
 };
-
-function botAuthorized(request: Request): boolean {
-  const secret = import.meta.env.INGEST_SECRET;
-  const auth = request.headers.get("authorization");
-  return Boolean(secret) && auth === `Bearer ${secret}`;
-}
 
 /**
  * ononoki-dp botunun önerileri çekmesi için (Bearer INGEST_SECRET).
