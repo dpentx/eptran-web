@@ -118,7 +118,17 @@ library'yi bununla karşılaştırır.
 
 Sunucuda **tutulmaz**. Her cihaz kendi `localStorage`'ında
 (`src/lib/progress.ts`) novel bazlı son bölüm + scroll oranını saklar.
-Bölüm listesinde "kaldığın yer" rozeti buradan gelir.
+Bölüm listesinde "kaldığın yer" rozeti ve ana sayfadaki "Okumaya devam et" listesi
+(en son okunan 3 cilt, bölümde kalınan yüzdeyle; `src/components/ContinueReading.tsx`)
+buradan gelir.
+
+## Arama
+
+`/ara?q=...` (ve her sayfanın üstündeki kutu): bölüm metinlerinde ve başlıklarında düz metin
+arar, eşleşmenin çevresini gösterir. Ayrı bir dizin yok, SQLite `LIKE` ile tarar
+(`src/lib/search.ts`, testli). LIKE yalnızca ASCII'de büyük/küçük harf duyarsız olduğu için
+sorgunun Türkçe küçük ve baş harfi büyük biçimleri de denenir; `'` ile `’` eşdeğer sayılır;
+yalnızca HTML öznitelikleri içinde geçen eşleşmeler düşülür. En az 3, en fazla 80 karakter.
 
 ## Görülme sayacı
 

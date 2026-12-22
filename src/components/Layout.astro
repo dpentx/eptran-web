@@ -40,10 +40,15 @@ const shortDescription = description.length > 200 ? description.slice(0, 197).tr
   </head>
   <body>
     <div class="wrap">
-      <a href="/" class="brand" aria-label="eptran ana sayfa">
-        <img src="/logo.svg" alt="" width="28" height="28" />
-        <span>eptran</span>
-      </a>
+      <div class="topbar">
+        <a href="/" class="brand" aria-label="eptran ana sayfa">
+          <img src="/logo.svg" alt="" width="28" height="28" />
+          <span>eptran</span>
+        </a>
+        <form class="topsearch" method="get" action="/ara" role="search">
+          <input type="search" name="q" placeholder="ara" aria-label="Çevirilerde ara" maxlength="80" />
+        </form>
+      </div>
       <slot />
     </div>
     <style is:global>
@@ -72,6 +77,13 @@ const shortDescription = description.length > 200 ? description.slice(0, 197).tr
         color: var(--text); text-decoration: none; font-family: var(--font-mono); font-weight: 600;
       }
       .brand:hover span { color: var(--accent); }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+      .topsearch { margin-top: 1.25rem; }
+      .topsearch input {
+        width: 9rem; padding: 0.35rem 0.6rem; font: inherit; font-size: 0.85rem; color: var(--text);
+        background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      }
+      .topsearch input:focus { width: 13rem; outline: 2px solid var(--accent); outline-offset: 1px; }
     </style>
   </body>
 </html>
