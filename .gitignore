@@ -1,0 +1,12 @@
+# Bağımlılıklar ve derleme çıktıları (Vercel kendisi kurar ve derler)
+node_modules/
+dist/
+.astro/
+.vercel/
+
+# Yerel ortam ve veritabanı
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
