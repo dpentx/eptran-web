@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { db, schema } from "@/lib/db";
 import { upsertNovelAndChapters } from "@/lib/ingestCore";
 import { DEFAULT_LIBRARY_REPO, LibraryError, loadLibraryBook } from "@/lib/library";
+import { botAuthorized } from "@/lib/auth";
 
 export const prerender = false;
 
@@ -27,9 +28,7 @@ export const prerender = false;
  * Ortam: LIBRARY_REPO (opsiyonel, varsayılan dpentx/eptran-library)
  */
 export const POST: APIRoute = async ({ request }) => {
-  const secret = import.meta.env.INGEST_SECRET;
-  const auth = request.headers.get("authorization");
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!botAuthorized(request)) {
     return json({ error: "unauthorized" }, 401);
   }
 

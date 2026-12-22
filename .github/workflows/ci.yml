@@ -1,0 +1,40 @@
+name: CI
+
+# PR'da ve main'e girişte: birim testleri (node:test + tsx) ve Astro derlemesi. Veritabanına
+# bağlanmaz, sır istemez; derleme Vercel'deki ile aynı adaptörle (@astrojs/vercel) yapılır.
+# Vercel önizlemesi ayrıca kendi derlemesini yapar; bu iş, hatayı birleşmeden önce PR'da
+# kırmızı gösterir ve test dosyalarını da çalıştırır (Vercel testleri çalıştırmaz).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-build:
+    name: Test ve derleme
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Repoda kilit dosyası yok (Vercel de npm install kullanıyor); aynısı burada.
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
