@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { botAuthorized } from "@/lib/auth";
 
 export const prerender = false;
 
@@ -18,9 +19,7 @@ export const prerender = false;
  * foreign_keys pragma'sına bağlı; ona güvenmemek için açıkça sıralıyoruz.)
  */
 export const POST: APIRoute = async ({ request }) => {
-  const secret = import.meta.env.INGEST_SECRET;
-  const auth = request.headers.get("authorization");
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!botAuthorized(request)) {
     return json({ error: "unauthorized" }, 401);
   }
 
