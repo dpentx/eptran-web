@@ -114,11 +114,13 @@ export default function Reader({
         chapterIndex,
         scrollRatio: Math.min(1, Math.max(0, ratio)),
         updatedAt: Date.now(),
+        novelTitle,
+        chapterTitle: title,
       });
     }, 400);
     window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
-  }, [novelSlug, chapterSlug, chapterIndex]);
+  }, [novelSlug, chapterSlug, chapterIndex, novelTitle, title]);
 
   // --- metin seçimi (masaüstü + MOBİL): eskiden sadece mouseup dinleniyordu,
   // dokunmatik ekranda hiç tetiklenmiyordu. selectionchange her ikisinde de çalışır.

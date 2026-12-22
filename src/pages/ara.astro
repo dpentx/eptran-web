@@ -1,0 +1,78 @@
+---
+import Layout from "@/components/Layout.astro";
+import { db, schema } from "@/lib/db";
+import { MAX_QUERY, MIN_QUERY, normalizeQuery, searchChapters } from "@/lib/search";
+
+export const prerender = false;
+
+const raw = (Astro.url.searchParams.get("q") ?? "").slice(0, MAX_QUERY);
+const q = normalizeQuery(raw);
+const result = q ? await searchChapters(db, schema, q).catch(() => null) : null;
+---
+<Layout
+  title={q ? `“${q}” — eptran'da ara` : "Ara — eptran"}
+  description="eptran kütüphanesindeki Türkçe çevirilerde ad, terim ya da cümle ara."
+>
+  <h1 class="page-title">Ara</h1>
+  <form method="get" action="/ara" class="search" role="search">
+    <input
+      type="search"
+      name="q"
+      value={raw}
+      minlength={MIN_QUERY}
+      maxlength={MAX_QUERY}
+      placeholder="ad, terim ya da cümle"
+      aria-label="Aranacak metin"
+      autofocus={!q}
+    />
+    <button type="submit">Ara</button>
+  </form>
+
+  {raw && !q && <p class="hint">En az {MIN_QUERY} karakter yaz.</p>}
+  {q && result === null && <p class="hint">Arama şu an yapılamadı; biraz sonra yeniden dene.</p>}
+  {result && (
+    <section aria-live="polite">
+      <p class="count">
+        {result.hits.length === 0
+          ? "Sonuç yok."
+          : `${result.hits.length}${result.more ? "+" : ""} bölüm${result.more ? " (ilk sonuçlar)" : ""}`}
+      </p>
+      <ol class="hits">
+        {result.hits.map((h) => (
+          <li>
+            <a href={`/novel/${h.novelSlug}/${h.chapterSlug}`}>
+              <span class="where">{h.novelTitle} · {h.chapterTitle}</span>
+              {h.snippet && (
+                <span class="snip">{h.snippet.before}<mark>{h.snippet.match}</mark>{h.snippet.after}</span>
+              )}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+</Layout>
+
+<style>
+  .page-title { font-family: var(--font-mono); font-size: 1.6rem; margin: 2rem 0 1rem; }
+  .search { display: flex; gap: 0.5rem; }
+  .search input {
+    flex: 1; min-width: 0; padding: 0.6rem 0.8rem; font: inherit; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  }
+  .search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .search button {
+    padding: 0.6rem 1rem; font: inherit; color: var(--bg); background: var(--accent);
+    border: 0; border-radius: 6px; cursor: pointer;
+  }
+  .hint, .count { color: var(--text-dim); font-family: var(--font-mono); font-size: 0.85rem; }
+  .hits { list-style: none; padding: 0; margin: 0.5rem 0; }
+  .hits li a {
+    display: block; padding: 0.75rem 0.4rem; border-bottom: 1px solid var(--border);
+    color: inherit; text-decoration: none;
+  }
+  .hits li a:hover { background: var(--surface); }
+  .where { display: block; font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); }
+  .snip { display: block; margin-top: 0.25rem; color: var(--text); font-size: 0.95rem; }
+  mark { background: rgba(159, 208, 161, 0.25); color: var(--text); border-radius: 2px; padding: 0 1px; }
+</style>

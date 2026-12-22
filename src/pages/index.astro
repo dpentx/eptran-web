@@ -5,6 +5,7 @@ import { desc } from "drizzle-orm";
 import { DEFAULT_LIBRARY_REPO } from "@/lib/library";
 import { groupNovels, loadCatalog } from "@/lib/groups";
 import { listRecentFixes } from "@/lib/suggestionsCore";
+import ContinueReading from "@/components/ContinueReading";
 
 const novels = await db.query.novels.findMany({
   orderBy: desc(schema.novels.updatedAt),
@@ -31,6 +32,8 @@ const volLabel = (key: string) => {
     <p class="sub">eptran ile çevrilen kitaplar // ononoki-dp tarafından senkronize edilir</p>
     <p class="sub"><a href="#koreader">KOReader eklentisi: kurulum ve düzeltme önerme ↓</a></p>
   </header>
+
+  <ContinueReading client:load />
 
   <div class="list">
     {items.map((item) =>
