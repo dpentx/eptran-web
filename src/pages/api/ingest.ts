@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { db, schema } from "@/lib/db";
 import { parseEpub, parseTxtChapter } from "@/lib/parseBook";
 import { upsertNovelAndChapters } from "@/lib/ingestCore";
+import { botAuthorized } from "@/lib/auth";
 
 export const prerender = false;
 
@@ -27,9 +28,7 @@ const MAX_COVER_BYTES = 1_500_000;
  * Auth: Authorization: Bearer <INGEST_SECRET>
  */
 export const POST: APIRoute = async ({ request }) => {
-  const secret = import.meta.env.INGEST_SECRET;
-  const auth = request.headers.get("authorization");
-  if (!secret || auth !== `Bearer ${secret}`) {
+  if (!botAuthorized(request)) {
     return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
   }
 
