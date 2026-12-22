@@ -1,4 +1,6 @@
-# novel-site
+<p align="center"><img src=".github/logo.svg" width="96" height="96" alt=""></p>
+
+<h1 align="center">eptran-web</h1>
 
 eptran çıktılarını okunabilir bir Astro sitesine dönüştürür. Veri akışı
 tamamen `ononoki-dp` botu üzerinden yürür — bu site hiçbir zaman doğrudan
