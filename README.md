@@ -145,6 +145,7 @@ düzeltme PR'ı açar ve durumu günceller (eptran'daki `apply_suggestions.py`):
 | uç | açıklama |
 |---|---|
 | `GET /api/suggestions?status=pending` | Bot için **ince** liste (bölüm içeriği yok): `id, status, selectedText, contextBefore, contextAfter, suggestedText, note, prUrl, createdAt, chapterId, chapterIndex, chapterTitle, sourceKey, novelSlug`. Eskiden yeniye sıralı. `NNN = chapterIndex + 1`. |
+| `GET /api/suggestions/status?ids=a,b` | Kimlik doğrulaması yok; gönderenin elindeki kimliklerin (en çok 50) `id, status, prUrl` bilgisi. Öneri metni dönmez. KOReader eklentisindeki "Önerilerim" kullanır. |
 | `PATCH /api/suggestions` | `{ id, status, prUrl? }`. Geçişler: `pending → pr_open \| rejected`, `pr_open → merged \| rejected`. `pr_open` için github.com PR adresi gerekli; `merged`/`rejected` son durumdur. |
 
 Her ikisi de `Authorization: Bearer $INGEST_SECRET` ister. Mantık

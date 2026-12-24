@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import type * as Schema from "../../db/schema";
 
@@ -57,6 +57,31 @@ export async function listSuggestionsForBot(
     sourceKey: r.chapter.novel.sourceKey,
     novelSlug: r.chapter.novel.slug,
   }));
+}
+
+export const STATUS_MAX_IDS = 50;
+const SUGGESTION_ID = /^[A-Za-z0-9_-]{10,40}$/;
+
+/**
+ * Gönderenin kendi önerilerinin durumu (KOReader eklentisindeki "Önerilerim").
+ * Kimlik doğrulaması yok: kimlik tahmin edilemez (nanoid) ve yalnızca gönderene döner.
+ * Bu yüzden önerinin metni DÖNMEZ, yalnızca durumu ve PR adresi.
+ */
+export async function suggestionStatuses(
+  db: LibSQLDatabase<typeof Schema>,
+  schema: typeof Schema,
+  rawIds: string | null,
+): Promise<{ id: string; status: SuggestionStatus; prUrl: string | null }[] | null> {
+  const ids = [...new Set((rawIds ?? "").split(",").filter(Boolean))];
+  if (!ids.length || ids.length > STATUS_MAX_IDS || !ids.every((id) => SUGGESTION_ID.test(id))) return null;
+  return db
+    .select({
+      id: schema.editSuggestions.id,
+      status: schema.editSuggestions.status,
+      prUrl: schema.editSuggestions.prUrl,
+    })
+    .from(schema.editSuggestions)
+    .where(inArray(schema.editSuggestions.id, ids));
 }
 
 // Geçerli durum geçişleri. merged/rejected son durumdur.
