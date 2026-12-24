@@ -89,3 +89,19 @@ test("resolveChapter: chapterId ya da sourceKey + chapterIndex (KOReader) ile b�
   assert.equal(await resolveChapter(db, schema, { sourceKey: "demo-kitap", chapterIndex: "1" }), null);
   assert.equal(await resolveChapter(db, schema, {}), null);
 });
+
+test("suggestionStatuses: yalnızca sorulan kimliklerin durumu döner, metin dönmez", async () => {
+  const { db, mk } = await seed();
+  const { suggestionStatuses } = await import("../src/lib/suggestionsCore");
+  await mk("aaaaaaaaaa1");
+  await mk("bbbbbbbbbb2", { status: "merged", prUrl: "https://github.com/o/r/pull/3" });
+  await mk("cccccccccc3");
+  const rows = await suggestionStatuses(db, schema, "aaaaaaaaaa1,bbbbbbbbbb2,bbbbbbbbbb2,yokyokyokyok");
+  assert.deepEqual(rows!.sort((x, y) => x.id.localeCompare(y.id)), [
+    { id: "aaaaaaaaaa1", status: "pending", prUrl: null },
+    { id: "bbbbbbbbbb2", status: "merged", prUrl: "https://github.com/o/r/pull/3" },
+  ]);
+  for (const bad of [null, "", ",", "kisa", "a' OR 1=1 --xx", Array(51).fill(0).map((_, i) => `kimlik-${1000 + i}`).join(",")]) {
+    assert.equal(await suggestionStatuses(db, schema, bad), null, String(bad));
+  }
+});
