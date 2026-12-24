@@ -1,4 +1,4 @@
-import { asc, eq, or, sql, type SQL } from "drizzle-orm";
+import { asc, eq, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import type * as Schema from "../../db/schema";
 
@@ -115,7 +115,9 @@ export async function searchChapters(
   const variants = queryVariants(q);
   const c = schema.chapters;
   const n = schema.novels;
-  const likeAny = (col: SQL | typeof c.content): SQL =>
+  // SQLWrapper: hem c.content hem c.title (drizzle-orm 0.45'te sütun adları tipe girdiği için
+  // "typeof c.content" başlık sütununu kabul etmiyordu).
+  const likeAny = (col: SQLWrapper): SQL =>
     or(...variants.map((v) => sql`${col} LIKE ${"%" + escapeLike(v) + "%"} ESCAPE '\\'`))!;
   const positions = variants.map((v) => sql`instr(${c.content}, ${v})`);
   // Tek argümanlı max() SQLite'ta toplama işlevidir; tek yazılış varsa doğrudan instr.
